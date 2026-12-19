@@ -89,8 +89,13 @@ function PromptWorkspace() {
         setQuestions([])
         setStatus('success')
       }
-    } catch {
-      setStatus('error')
+    } catch (error) {
+      const code = error?.code || 'error'
+      if (code === 'timeout') setStatus('timeout')
+      else if (code === 'network_error') setStatus('network-error')
+      else if (code === 'api_unavailable') setStatus('api-unavailable')
+      else if (['provider_error', 'empty_response'].includes(code)) setStatus('service-unavailable')
+      else setStatus('error')
     }
   }
 
@@ -122,7 +127,7 @@ function PromptWorkspace() {
           {status === 'questions' && <div className="clarification-fields"><h3>Хочу уточнить несколько деталей</h3>{questions.map((question, index) => <label key={`${question}-${index}`}>{question}<input value={answers[index] ?? ''} onChange={(event) => setAnswers((current) => current.map((answer, answerIndex) => answerIndex === index ? event.target.value : answer))} /></label>)}</div>}
           <label className="provider-consent"><input type="checkbox" checked={consent} onChange={(event) => { setConsent(event.target.checked); if (status === 'consent-required') setStatus('idle') }} /><span>Я согласен отправить запрос в Vireonix. Сервис может хранить данные и использовать их для обучения. Не отправляй личные данные, секреты и конфиденциальную информацию. <a href="https://vireonix.ai/privacy" target="_blank" rel="noreferrer">Подробнее о данных</a>.</span></label>
           <button className="button button-primary workspace-submit" type="submit" disabled={status === 'loading'}>{status === 'loading' ? 'Анализируем твою идею…' : status === 'questions' ? 'Ответить и продолжить' : 'Подготовить промпт'} <Icon name="arrow" size={18} /></button>
-          <p id="idea-status" className={`form-status${['validation', 'consent-required', 'error'].includes(status) || copyError ? ' form-status-error' : ''}`} role="status" aria-live="polite">{status === 'validation' ? 'Опиши свою задачу, чтобы мы могли помочь' : status === 'consent-required' ? 'Подтверди отправку запроса в Vireonix' : status === 'loading' ? 'Анализируем твою идею…' : status === 'rate_limit' ? 'Бесплатный лимит сейчас исчерпан. Попробуй позже.' : status === 'error' ? 'Не удалось связаться с сервисом. Попробуй ещё раз позже.' : copyError ? 'Не удалось скопировать. Выдели и скопируй текст вручную.' : status === 'success' && copied ? 'Промпт скопирован' : status === 'success' ? 'Твой промпт готов' : ''}</p>
+          <p id="idea-status" className={`form-status${['validation', 'consent-required', 'error', 'timeout', 'network-error', 'api-unavailable', 'service-unavailable'].includes(status) || copyError ? ' form-status-error' : ''}`} role="status" aria-live="polite">{status === 'validation' ? 'Опиши свою задачу, чтобы мы могли помочь' : status === 'consent-required' ? 'Подтверди отправку запроса в Vireonix' : status === 'loading' ? 'Анализируем твою идею…' : status === 'rate_limit' ? 'Бесплатный лимит сейчас исчерпан. Попробуй позже.' : status === 'timeout' ? 'Сервис долго отвечает. Повтори запрос через минуту.' : status === 'network-error' ? 'Нет соединения с сервером. Проверь интернет и попробуй снова.' : status === 'api-unavailable' ? 'Сервер генерации не подключён. Проверь настройки хостинга.' : status === 'service-unavailable' ? 'ИИ-сервис временно недоступен. Попробуй ещё раз чуть позже.' : status === 'error' ? 'Не удалось обработать запрос. Попробуй ещё раз.' : copyError ? 'Не удалось скопировать. Выдели и скопируй текст вручную.' : status === 'success' && copied ? 'Промпт скопирован' : status === 'success' ? 'Твой промпт готов' : ''}</p>
           {status === 'success' && <div className="prompt-result"><pre>{prompt}</pre><button type="button" className="copy-button" onClick={copyPrompt}>{copied ? 'Скопировано ✓' : copyError ? 'Попробовать ещё раз' : 'Скопировать промпт'}</button></div>}
         </form>
       </div>

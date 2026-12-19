@@ -1,13 +1,21 @@
 export async function preparePrompt({ idea, platform, answers = [] }) {
-  const response = await fetch('/api/prompt', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ idea, platform, answers }),
-  })
+  let response
+  try {
+    response = await fetch('/api/prompt', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ idea, platform, answers }),
+    })
+  } catch {
+    throw Object.assign(new Error('network_error'), { code: 'network_error' })
+  }
 
   const data = await response.json().catch(() => ({}))
   if (response.status === 429) return { type: 'rate_limit' }
-  if (!response.ok) throw new Error(data.code || 'prompt_request_failed')
+  if (!response.ok) {
+    const code = data.code || (response.status === 404 ? 'api_unavailable' : 'provider_error')
+    throw Object.assign(new Error(code), { code })
+  }
 
   if (Array.isArray(data.questions) && data.questions.length > 0) {
     return { type: 'questions', questions: data.questions }
@@ -16,5 +24,5 @@ export async function preparePrompt({ idea, platform, answers = [] }) {
     return { type: 'success', prompt: data.prompt }
   }
 
-  throw new Error('unsupported_prompt_response')
+  throw Object.assign(new Error('api_unavailable'), { code: 'api_unavailable' })
 }
