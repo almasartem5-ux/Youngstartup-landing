@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.vite/
+*.local
+.agents/
+.env*
+!.env.example
+Сценарий_видео_AQP0.md
